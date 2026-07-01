@@ -43,6 +43,7 @@ local function sections()
       rows = {
         { key = km.sidebar.select, desc = 'Open / toggle the item' },
         { key = km.sidebar.toggle, desc = 'Toggle a collection' },
+        { key = km.sidebar.new_collection, desc = 'New (empty) collection' },
         { key = km.sidebar.new_request, desc = 'New request in the collection' },
         { key = km.sidebar.delete, desc = 'Delete the item' },
       },

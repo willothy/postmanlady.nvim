@@ -96,7 +96,8 @@ Keymaps are buffer-local per pane and configurable under `keymaps` (see
     editor             <C-s>          Save the request to a collection
     sidebar            <CR>           Open / toggle the item
     sidebar            <Space>        Toggle a collection
-    sidebar            a              New request in the collection
+    sidebar            a              New (empty) collection
+    sidebar            n              New request in the collection
     sidebar            d              Delete the item
     sidebar, response  q              Close the UI
     sidebar, response  <Tab> <S-Tab>  Cycle focus between panes
@@ -108,9 +109,11 @@ only on the read-only panes. Press `g?` for a live keymap overlay.
 ==============================================================================
 8. COLLECTIONS AND HISTORY                             *postmanlady-storage*
 
-Saving a request prompts for a collection and name and persists it. Every send
-is recorded in history, bounded by `history_limit`. Collections, history, and
-environments are stored as JSON under `stdpath('data')/postmanlady`.
+Create a collection ahead of time with `a` in the sidebar. Saving a request
+presents a select menu of existing collections (or an option to create a new
+one), then prompts for a request name and persists it. Every send is recorded
+in history, bounded by `history_limit`. Collections, history, and environments
+are stored as JSON under `stdpath('data')/postmanlady`.
 
 ==============================================================================
 9. BACKENDS                                           *postmanlady-backends*
@@ -147,7 +150,7 @@ Defaults: >lua
         global   = { send = '<C-CR>', close = '<C-c>', focus_left = '<C-h>',
                      focus_right = '<C-l>', help = 'g?' },
         readonly = { close = 'q', next_pane = '<Tab>', prev_pane = '<S-Tab>' },
-        sidebar  = { select = '<CR>', new_request = 'a',
+        sidebar  = { select = '<CR>', new_collection = 'a', new_request = 'n',
                      delete = 'd', toggle = '<Space>' },
         editor   = { send = '<CR>', save = '<C-s>' },
       },

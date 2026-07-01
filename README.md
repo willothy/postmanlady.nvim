@@ -94,7 +94,8 @@ Keymaps are buffer-local per pane and fully configurable. Defaults:
 | editor            | `<C-s>`            | Save the request to a collection |
 | sidebar           | `<CR>`             | Open / toggle the item           |
 | sidebar           | `<Space>`          | Toggle a collection              |
-| sidebar           | `a`                | New request in the collection    |
+| sidebar           | `a`                | New (empty) collection           |
+| sidebar           | `n`                | New request in the collection    |
 | sidebar           | `d`                | Delete the item                  |
 | sidebar, response | `q`                | Close the UI                     |
 | sidebar, response | `<Tab>` / `<S-Tab>`| Cycle focus between panes         |
@@ -105,9 +106,11 @@ only on the read-only panes. Press `g?` in any pane for a live keymap overlay.
 
 ### Collections and history
 
-Saving a request (`<C-s>`) prompts for a collection and name and persists it.
-Every send is recorded in the history list. Collections, history, and
-environments are stored as JSON under `stdpath('data')/postmanlady`.
+Create a collection ahead of time with `a` in the sidebar. Saving a request
+(`<C-s>`) shows a menu of your collections — or an option to create a new one —
+then asks for a request name and persists it. Every send is recorded in the
+history list. Collections, history, and environments are stored as JSON under
+`stdpath('data')/postmanlady`.
 
 ## Backends
 

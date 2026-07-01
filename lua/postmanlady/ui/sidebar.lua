@@ -87,13 +87,17 @@ function M.render(state)
   canvas:blank()
 
   -- Collections.
+  local keymaps = config.get().keymaps
+  local new_collection_key = keymaps.sidebar.new_collection or 'a'
+  local save_key = keymaps.editor.save or '<C-s>'
+
   section('COLLECTIONS')
   local collections = storage.collections()
   if #collections == 0 then
     canvas:line({
       { '     (none — press ', 'Meta' },
-      { 'a', 'Accent' },
-      { ' to create)', 'Meta' },
+      { new_collection_key, 'Accent' },
+      { ' to create one)', 'Meta' },
     })
   end
   for _, collection in ipairs(collections) do
@@ -109,6 +113,13 @@ function M.render(state)
     map(line, { kind = 'collection', collection = collection.name })
 
     if expanded then
+      if #collection.requests == 0 then
+        canvas:line({
+          { '        (empty — save a request with ', 'Meta' },
+          { save_key, 'Accent' },
+          { ')', 'Meta' },
+        })
+      end
       for index, request in ipairs(collection.requests) do
         local label = request.name and request.name ~= '' and request.name or request.url
         local active = is_active(state, collection.name, request)

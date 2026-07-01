@@ -135,8 +135,10 @@ local defaults = {
     sidebar = {
       --- Open the item under the cursor.
       select = '<CR>',
-      --- Create a new request in the focused collection.
-      new_request = 'a',
+      --- Create a new (empty) collection.
+      new_collection = 'a',
+      --- Start a new request in the collection under the cursor.
+      new_request = 'n',
       --- Delete the item under the cursor.
       delete = 'd',
       --- Toggle expansion of the tree node under the cursor.

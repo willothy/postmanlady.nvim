@@ -90,41 +90,101 @@ function M.send(state)
   end)
 end
 
---- Save the editor's request into a collection, prompting for the collection
---- and request name.
+--- Create a new, empty collection, prompting for its name.
+---@param state postmanlady.ui.State
+function M.new_collection(state)
+  if not alive(state) then
+    return
+  end
+  vim.ui.input({ prompt = 'New collection name: ' }, function(name)
+    if not name or vim.trim(name) == '' then
+      return
+    end
+    name = vim.trim(name)
+    if storage.find_collection(name) then
+      vim.notify(('postmanlady: collection %q already exists'):format(name), vim.log.levels.WARN)
+    else
+      storage.ensure_collection(name)
+      storage.save_collections()
+      vim.notify(('postmanlady: created collection %q'):format(name), vim.log.levels.INFO)
+    end
+    state.sidebar.expanded[name] = true
+    refresh_sidebar(state)
+  end)
+end
+
+--- Write the editor's request into a named collection, prompting for the
+--- request name, then persist and refresh.
+---@param state postmanlady.ui.State
+---@param request postmanlady.Request
+---@param collection_name string
+local function save_into(state, request, collection_name)
+  vim.ui.input({ prompt = 'Request name: ', default = request.name or '' }, function(request_name)
+    if not request_name or vim.trim(request_name) == '' then
+      return
+    end
+    request.name = vim.trim(request_name)
+    local collection = storage.ensure_collection(collection_name)
+    collection:upsert(request)
+    storage.save_collections()
+    state.current_collection = collection_name
+    state.sidebar.expanded[collection_name] = true
+    editor.load(state, request)
+    refresh_sidebar(state)
+    vim.notify(
+      ('postmanlady: saved %q to %q'):format(request.name, collection_name),
+      vim.log.levels.INFO
+    )
+  end)
+end
+
+--- Save the editor's request into a collection. Presents a select menu of
+--- existing collections (plus an option to create a new one); with no
+--- collections yet, prompts to create one inline.
 ---@param state postmanlady.ui.State
 function M.save_request(state)
   if not alive(state) then
     return
   end
   local request = editor.current(state)
-
   local collections = storage.collections()
-  local default_collection = state.current_collection
-    or (collections[1] and collections[1].name)
-    or 'Default'
 
-  vim.ui.input({ prompt = 'Collection: ', default = default_collection }, function(collection_name)
-    if not collection_name or collection_name == '' then
-      return
-    end
-    vim.ui.input({ prompt = 'Request name: ', default = request.name or '' }, function(request_name)
-      if not request_name or request_name == '' then
+  local new_label = '＋ New collection…'
+
+  local function prompt_new()
+    vim.ui.input({ prompt = 'New collection name: ' }, function(name)
+      if not name or vim.trim(name) == '' then
         return
       end
-      request.name = request_name
-      local collection = storage.ensure_collection(collection_name)
-      collection:upsert(request)
-      storage.save_collections()
-      state.current_collection = collection_name
-      state.sidebar.expanded[collection_name] = true
-      editor.load(state, request)
-      refresh_sidebar(state)
-      vim.notify(
-        ('postmanlady: saved %q to %q'):format(request_name, collection_name),
-        vim.log.levels.INFO
-      )
+      save_into(state, request, vim.trim(name))
     end)
+  end
+
+  if #collections == 0 then
+    prompt_new()
+    return
+  end
+
+  local choices = {}
+  for _, collection in ipairs(collections) do
+    table.insert(choices, collection.name)
+  end
+  table.insert(choices, new_label)
+
+  vim.ui.select(choices, {
+    prompt = 'Save request to collection:',
+    format_item = function(item)
+      return item
+    end,
+  }, function(choice)
+    if not choice then
+      return
+    end
+    if choice == new_label then
+      prompt_new()
+    else
+      save_into(state, request, choice)
+    end
   end)
 end
 
@@ -318,6 +378,9 @@ function M.attach(state)
   bufmap(state.bufs.sidebar, 'n', km.sidebar.toggle, function()
     M.sidebar_toggle(state)
   end, 'Toggle collection')
+  bufmap(state.bufs.sidebar, 'n', km.sidebar.new_collection, function()
+    M.new_collection(state)
+  end, 'New collection')
   bufmap(state.bufs.sidebar, 'n', km.sidebar.new_request, function()
     M.new_request(state)
   end, 'New request')
