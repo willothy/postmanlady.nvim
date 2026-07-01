@@ -38,6 +38,21 @@ local default_highlights = {
   Meta = { link = 'Comment' },
   Selection = { link = 'Visual' },
   Icon = { link = 'Special' },
+
+  -- Per-method colours (used as coloured text and as filled badges).
+  MethodGet = { link = 'DiagnosticOk' },
+  MethodPost = { link = 'DiagnosticInfo' },
+  MethodPut = { link = 'DiagnosticWarn' },
+  MethodPatch = { link = 'DiagnosticWarn' },
+  MethodDelete = { link = 'DiagnosticError' },
+  MethodHead = { link = 'Comment' },
+  MethodOptions = { link = 'Comment' },
+
+  -- Pane chrome.
+  Panel = { link = 'NormalFloat' },
+  CursorLine = { link = 'CursorLine' },
+  Separator = { link = 'WinSeparator' },
+  Accent = { link = 'Special' },
 }
 
 ---@class postmanlady.Config
