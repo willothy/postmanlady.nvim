@@ -101,7 +101,6 @@ function M.new_collection(state)
       vim.notify(('postmanlady: collection %q already exists'):format(name), vim.log.levels.WARN)
     else
       storage.ensure_collection(name)
-      storage.save_collections()
       vim.notify(('postmanlady: created collection %q'):format(name), vim.log.levels.INFO)
     end
     state.sidebar.expanded[name] = true
@@ -120,9 +119,7 @@ local function save_into(state, request, collection_name)
       return
     end
     request.name = vim.trim(request_name)
-    local collection = storage.ensure_collection(collection_name)
-    collection:upsert(request)
-    storage.save_collections()
+    storage.upsert_request(collection_name, request)
     state.current_collection = collection_name
     state.sidebar.expanded[collection_name] = true
     editor.load(state, request)
@@ -264,10 +261,7 @@ function M.sidebar_delete(state)
   end
 
   if item.kind == 'request' then
-    local collection = storage.find_collection(item.collection)
-    if collection then
-      collection:remove_at(item.index)
-      storage.save_collections()
+    if storage.remove_request(item.collection, item.index) then
       refresh_sidebar(state)
     end
   elseif item.kind == 'collection' then
@@ -278,7 +272,6 @@ function M.sidebar_delete(state)
     )
     if choice == 1 then
       storage.remove_collection(item.collection)
-      storage.save_collections()
       refresh_sidebar(state)
     end
   elseif item.kind == 'history' then

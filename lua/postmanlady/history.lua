@@ -5,6 +5,7 @@
 --- in-memory list and persistence live in |postmanlady.storage|.
 
 ---@class postmanlady.HistoryEntry
+---@field id? integer Stable identity assigned by the storage backend on insert.
 ---@field timestamp integer Unix time the request completed.
 ---@field request table Serialised |postmanlady.Request|.
 ---@field status integer HTTP status code (0 if unknown or errored).
@@ -14,7 +15,8 @@
 local HistoryEntry = {}
 HistoryEntry.__index = HistoryEntry
 
---- Create a history entry for a completed request.
+--- Create a history entry for a completed request. The `id` is left unset until
+--- the entry is recorded through |postmanlady.storage|.
 ---@param request postmanlady.Request The request that was sent.
 ---@param outcome { status?: integer, time_ms?: number, size?: integer, error?: string }
 ---@param timestamp integer Unix time (seconds).
@@ -34,6 +36,7 @@ end
 ---@return table
 function HistoryEntry:to_table()
   return {
+    id = self.id,
     timestamp = self.timestamp,
     request = self.request,
     status = self.status,
@@ -48,6 +51,7 @@ end
 ---@return postmanlady.HistoryEntry
 function HistoryEntry.from_table(tbl)
   return setmetatable({
+    id = tbl.id,
     timestamp = tbl.timestamp or 0,
     request = tbl.request or {},
     status = tbl.status or 0,
