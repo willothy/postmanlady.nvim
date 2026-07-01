@@ -27,6 +27,7 @@ end
 function M.setup(opts)
   local resolved = config.setup(opts)
   highlight.apply(resolved.highlights)
+  require('postmanlady.storage').load()
 
   vim.api.nvim_create_autocmd('ColorScheme', {
     group = vim.api.nvim_create_augroup('PostmanLadyHighlights', { clear = true }),
