@@ -84,20 +84,24 @@ verbatim and reported as a warning so nothing is silently dropped.
 
 Keymaps are buffer-local per pane and fully configurable. Defaults:
 
-| Pane      | Key         | Action                          |
-| --------- | ----------- | ------------------------------- |
-| all       | `<C-CR>`    | Send the request                |
-| editor    | `<CR>`      | Send the request                |
-| editor    | `<C-s>`     | Save the request to a collection|
-| sidebar   | `<CR>`      | Open / toggle the item          |
-| sidebar   | `<Space>`   | Toggle a collection             |
-| sidebar   | `a`         | New request in the collection   |
-| sidebar   | `d`         | Delete the item                 |
-| sidebar   | `<Tab>`     | Focus the next pane             |
-| response  | `q`         | Close the UI                    |
+| Pane              | Key                | Action                           |
+| ----------------- | ------------------ | -------------------------------- |
+| all (incl. editor)| `<C-CR>`           | Send the request                 |
+| all (incl. editor)| `<C-c>`            | Close the UI                     |
+| all (incl. editor)| `<C-h>` / `<C-l>`  | Focus the pane left / right      |
+| all (incl. editor)| `g?`               | Toggle the keymap help overlay   |
+| editor            | `<CR>`             | Send the request                 |
+| editor            | `<C-s>`            | Save the request to a collection |
+| sidebar           | `<CR>`             | Open / toggle the item           |
+| sidebar           | `<Space>`          | Toggle a collection              |
+| sidebar           | `a`                | New request in the collection    |
+| sidebar           | `d`                | Delete the item                  |
+| sidebar, response | `q`                | Close the UI                     |
+| sidebar, response | `<Tab>` / `<S-Tab>`| Cycle focus between panes         |
 
-The editor pane deliberately does not bind `q` or `<Tab>` so they keep their
-normal editing meaning; use `<C-w>` motions to move in and out of it.
+The global maps use control chords so they work everywhere — including the
+editor — without shadowing editing keys. Single-letter keys like `q` are bound
+only on the read-only panes. Press `g?` in any pane for a live keymap overlay.
 
 ### Collections and history
 

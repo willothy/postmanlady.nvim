@@ -87,20 +87,23 @@ and body. Unresolved references are left verbatim and reported as a warning.
 Keymaps are buffer-local per pane and configurable under `keymaps` (see
 |postmanlady-config|). Set any mapping to `false` to disable it. Defaults:
 
-    Pane      Key        Action ~
-    all       <C-CR>     Send the request
-    editor    <CR>       Send the request
-    editor    <C-s>      Save the request to a collection
-    sidebar   <CR>       Open / toggle the item
-    sidebar   <Space>    Toggle a collection
-    sidebar   a          New request in the collection
-    sidebar   d          Delete the item
-    sidebar   <Tab>      Focus the next pane
-    sidebar   <S-Tab>    Focus the previous pane
-    response  q          Close the UI
+    Pane               Key            Action ~
+    all (incl. editor) <C-CR>         Send the request
+    all (incl. editor) <C-c>          Close the UI
+    all (incl. editor) <C-h> / <C-l>  Focus the pane left / right
+    all (incl. editor) g?             Toggle the keymap help overlay
+    editor             <CR>           Send the request
+    editor             <C-s>          Save the request to a collection
+    sidebar            <CR>           Open / toggle the item
+    sidebar            <Space>        Toggle a collection
+    sidebar            a              New request in the collection
+    sidebar            d              Delete the item
+    sidebar, response  q              Close the UI
+    sidebar, response  <Tab> <S-Tab>  Cycle focus between panes
 
-The editor pane does not bind `q` or `<Tab>`, so they keep their normal
-editing meaning; use |CTRL-W| motions to move in and out of it.
+The global maps use control chords so they work everywhere — including the
+editor — without shadowing editing keys. Single-letter keys like `q` are bound
+only on the read-only panes. Press `g?` for a live keymap overlay.
 
 ==============================================================================
 8. COLLECTIONS AND HISTORY                             *postmanlady-storage*
@@ -141,11 +144,12 @@ Defaults: >lua
         pretty_print = true,
       },
       keymaps = {
-        global  = { send = '<C-CR>', quit = 'q',
-                    next_pane = '<Tab>', prev_pane = '<S-Tab>' },
-        sidebar = { select = '<CR>', new_request = 'a',
-                    delete = 'd', toggle = '<Space>' },
-        editor  = { send = '<CR>', save = '<C-s>' },
+        global   = { send = '<C-CR>', close = '<C-c>', focus_left = '<C-h>',
+                     focus_right = '<C-l>', help = 'g?' },
+        readonly = { close = 'q', next_pane = '<Tab>', prev_pane = '<S-Tab>' },
+        sidebar  = { select = '<CR>', new_request = 'a',
+                     delete = 'd', toggle = '<Space>' },
+        editor   = { send = '<CR>', save = '<C-s>' },
       },
     })
 <
