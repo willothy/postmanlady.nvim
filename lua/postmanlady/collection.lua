@@ -26,6 +26,21 @@ function Collection:add(request)
   table.insert(self.requests, request)
 end
 
+--- Insert a request, replacing any existing request with the same non-empty
+--- name. Requests without a name are always appended.
+---@param request postmanlady.Request
+function Collection:upsert(request)
+  if request.name and request.name ~= '' then
+    for index, existing in ipairs(self.requests) do
+      if existing.name == request.name then
+        self.requests[index] = request
+        return
+      end
+    end
+  end
+  table.insert(self.requests, request)
+end
+
 --- Remove the request at the given index.
 ---@param index integer
 ---@return postmanlady.Request? removed

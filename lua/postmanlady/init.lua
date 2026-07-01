@@ -57,4 +57,14 @@ function M.toggle()
   require('postmanlady.ui').toggle()
 end
 
+--- Send the current request, opening the UI first if necessary.
+function M.send()
+  ensure_setup()
+  local ui = require('postmanlady.ui')
+  if not ui.is_open() then
+    ui.open()
+  end
+  require('postmanlady.ui.actions').send(ui.state())
+end
+
 return M
