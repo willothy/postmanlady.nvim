@@ -18,8 +18,8 @@ local default_icons = {
   environment = '',
   method = '',
   send = '',
-  chevron_closed = '',
-  chevron_open = '',
+  chevron_closed = '▸',
+  chevron_open = '▾',
 }
 
 --- Highlight-group configuration. Values map postmanlady groups to either an
