@@ -20,6 +20,7 @@ end
 --- whose background is the source colour.
 local badge_sources = {
   'Method',
+  'Warn',
   'MethodGet',
   'MethodPost',
   'MethodPut',

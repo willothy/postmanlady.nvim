@@ -50,12 +50,8 @@ function M.send(state)
     vim.notify('postmanlady: request has no URL', vim.log.levels.WARN)
     return
   end
-  if not Request.is_standard_method(request.method) then
-    vim.notify(
-      ('postmanlady: non-standard HTTP method %q — sending as-is'):format(request.method),
-      vim.log.levels.WARN
-    )
-  end
+  -- A non-standard method is flagged inline in the editor (see editor lint);
+  -- it is still sent, since curl accepts custom verbs.
 
   local spec, missing = request:resolve()
   if #missing > 0 then

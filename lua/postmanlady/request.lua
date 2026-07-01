@@ -72,6 +72,20 @@ function Request.is_standard_method(method)
   return method_set[method:upper()] == true
 end
 
+--- Return the 1-based index of the request line — the first non-blank,
+--- non-comment line — within buffer lines, or nil if there is none.
+---@param lines string[]
+---@return integer?
+function Request.request_line_index(lines)
+  for idx, line in ipairs(lines) do
+    local trimmed = vim.trim(line)
+    if trimmed ~= '' and trimmed:sub(1, 1) ~= '#' then
+      return idx
+    end
+  end
+  return nil
+end
+
 --- Parse a header line into a name/value pair, or nil if it is not a header.
 ---@param line string
 ---@return { name: string, value: string }?

@@ -38,6 +38,7 @@ local default_highlights = {
   Meta = { link = 'Comment' },
   Selection = { link = 'Visual' },
   Icon = { link = 'Special' },
+  Warn = { link = 'DiagnosticWarn' },
 
   -- Per-method colours (used as coloured text and as filled badges).
   MethodGet = { link = 'DiagnosticOk' },
