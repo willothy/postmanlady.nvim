@@ -1,0 +1,148 @@
+# postmanlady.nvim
+
+A Neovim-native HTTP client with a full Postman-style UI, built on Neovim
+nightly's HTTP API.
+
+> The name is a nod to *Silicon Valley*: the first woman Dinesh shook hands with
+> was the "postman-lady".
+
+postmanlady opens a dedicated tabpage split into three panes — a
+**collections/history sidebar**, an **editable request buffer**, and a
+**response viewer** — so you can compose, send, and inspect HTTP requests
+without leaving your editor.
+
+```
+┌──────────────────┬───────────────────────────┬───────────────────────────┐
+│  environment      │ POST https://…/users      │ 201 Created  · 43 ms · 25 B │
+│  backend: curl    │ Content-Type: application… │ Headers                    │
+│                   │ Authorization: Bearer {{t}}│   content-type: applicatio…│
+│ Collections       │                           │ Body                       │
+│  ▾  APIs      (2) │ {                         │ {                          │
+│      GET   /ping  │   "name": "{{name}}"      │   "ok": true               │
+│      POST  /users │ }                         │ }                          │
+│  History          │                           │                            │
+│   200 GET  /ping  │                           │                            │
+└──────────────────┴───────────────────────────┴───────────────────────────┘
+```
+
+## Requirements
+
+- **Neovim nightly** with the `vim.net.request` HTTP API (0.13-dev or newer).
+- **curl** on your `PATH` (used by both backends).
+
+## Installation
+
+With [lazy.nvim](https://github.com/folke/lazy.nvim):
+
+```lua
+{
+  'willothy/postmanlady.nvim',
+  cmd = 'PostmanLady',
+  opts = {},
+}
+```
+
+`opts = {}` (or an explicit `require('postmanlady').setup{}`) is required so the
+plugin can load persisted collections and apply highlights.
+
+## Usage
+
+Open the UI with `:PostmanLady` (toggles) or `:PostmanLady open`. The command
+also accepts `close`, `toggle`, and `send`.
+
+### The request buffer
+
+Requests are edited as plain text — the format Neovim is best at. The editor
+buffer holds one request:
+
+```http
+### Create user
+POST https://{{host}}/users?active=true
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "{{name}}"
+}
+```
+
+- An optional leading `### text` line names the request.
+- The first substantive line is the **request line**: `METHOD URL`. The method
+  is optional and defaults to `GET`.
+- Lines up to the first blank line are `Key: Value` **headers**.
+- Everything after the blank line is the **body**.
+- Lines beginning with `#` are comments.
+- Query parameters live in the URL.
+
+### Variables and environments
+
+`{{name}}` references are expanded from the active environment when a request is
+sent — in the URL, header values, and body. Unresolved references are left
+verbatim and reported as a warning so nothing is silently dropped.
+
+### Keymaps
+
+Keymaps are buffer-local per pane and fully configurable. Defaults:
+
+| Pane      | Key         | Action                          |
+| --------- | ----------- | ------------------------------- |
+| all       | `<C-CR>`    | Send the request                |
+| editor    | `<CR>`      | Send the request                |
+| editor    | `<C-s>`     | Save the request to a collection|
+| sidebar   | `<CR>`      | Open / toggle the item          |
+| sidebar   | `<Space>`   | Toggle a collection             |
+| sidebar   | `a`         | New request in the collection   |
+| sidebar   | `d`         | Delete the item                 |
+| sidebar   | `<Tab>`     | Focus the next pane             |
+| response  | `q`         | Close the UI                    |
+
+The editor pane deliberately does not bind `q` or `<Tab>` so they keep their
+normal editing meaning; use `<C-w>` motions to move in and out of it.
+
+### Collections and history
+
+Saving a request (`<C-s>`) prompts for a collection and name and persists it.
+Every send is recorded in the history list. Collections, history, and
+environments are stored as JSON under `stdpath('data')/postmanlady`.
+
+## Backends
+
+postmanlady ships two transport backends:
+
+- **`curl`** (default) — drives curl through `vim.system` and captures the full
+  response: status, headers, timing, and transfer size. This is what powers the
+  response viewer.
+- **`net`** — Neovim's native `vim.net.request`. It is body-only: that API
+  exposes no status code or headers and passes curl's `--fail`, so error
+  responses arrive as errors. Select it with `backend = 'net'` if you prefer the
+  native transport and only need the body.
+
+## Configuration
+
+Defaults (pass overrides to `setup`):
+
+```lua
+require('postmanlady').setup({
+  backend = 'curl',            -- 'curl' | 'net'
+  timeout = 30000,             -- request timeout (ms)
+  follow_redirects = true,
+  verify_ssl = true,
+  storage_dir = vim.fs.joinpath(vim.fn.stdpath('data'), 'postmanlady'),
+  history_limit = 200,
+  ui = {
+    sidebar_width = 36,
+    editor_ratio = 0.5,        -- editor's share of the space beside the sidebar
+    border = 'rounded',
+    pretty_print = true,       -- pretty-print JSON response bodies
+  },
+  keymaps = {
+    -- see :help postmanlady-keymaps
+  },
+})
+```
+
+See `:help postmanlady` for the full reference.
+
+## License
+
+MIT
