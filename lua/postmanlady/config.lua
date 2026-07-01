@@ -130,6 +130,9 @@ local defaults = {
       --- Focus the pane to the left / right.
       focus_left = '<C-h>',
       focus_right = '<C-l>',
+      --- Cycle focus between panes (normal mode, every pane).
+      next_pane = '<Tab>',
+      prev_pane = '<S-Tab>',
       --- Show the keymap help overlay.
       help = 'g?',
     },
@@ -138,9 +141,6 @@ local defaults = {
     readonly = {
       --- Close the UI.
       close = 'q',
-      --- Cycle focus between panes.
-      next_pane = '<Tab>',
-      prev_pane = '<S-Tab>',
     },
     sidebar = {
       --- Open the item under the cursor.

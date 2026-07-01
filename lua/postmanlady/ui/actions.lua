@@ -346,6 +346,12 @@ function M.attach(state)
     bufmap(buf, 'n', km.global.focus_right, function()
       vim.cmd('wincmd l')
     end, 'Focus right pane')
+    bufmap(buf, 'n', km.global.next_pane, function()
+      M.focus(state, 1)
+    end, 'Focus next pane')
+    bufmap(buf, 'n', km.global.prev_pane, function()
+      M.focus(state, -1)
+    end, 'Focus previous pane')
     bufmap(buf, 'n', km.global.help, function()
       require('postmanlady.ui.help').toggle()
     end, 'Toggle help')
@@ -354,12 +360,6 @@ function M.attach(state)
   -- Single-letter convenience keys are safe on the read-only panes only.
   for _, buf in ipairs({ state.bufs.sidebar, state.bufs.response }) do
     bufmap(buf, 'n', km.readonly.close, close, 'Close UI')
-    bufmap(buf, 'n', km.readonly.next_pane, function()
-      M.focus(state, 1)
-    end, 'Focus next pane')
-    bufmap(buf, 'n', km.readonly.prev_pane, function()
-      M.focus(state, -1)
-    end, 'Focus previous pane')
   end
 
   -- Editor.

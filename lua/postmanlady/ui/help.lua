@@ -25,6 +25,8 @@ local function sections()
       rows = {
         { key = km.global.send, desc = 'Send the current request' },
         { key = km.global.close, desc = 'Close the UI' },
+        { key = km.global.next_pane, desc = 'Cycle to the next pane' },
+        { key = km.global.prev_pane, desc = 'Cycle to the previous pane' },
         { key = km.global.focus_left, desc = 'Focus the pane on the left' },
         { key = km.global.focus_right, desc = 'Focus the pane on the right' },
         { key = km.global.help, desc = 'Toggle this help' },
@@ -34,8 +36,6 @@ local function sections()
       title = 'Sidebar & response',
       rows = {
         { key = km.readonly.close, desc = 'Close the UI' },
-        { key = km.readonly.next_pane, desc = 'Focus the next pane' },
-        { key = km.readonly.prev_pane, desc = 'Focus the previous pane' },
       },
     },
     {
