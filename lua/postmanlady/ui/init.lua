@@ -23,6 +23,7 @@ local M = {}
 ---@field current_collection? string
 ---@field last_response? postmanlady.http.Response
 ---@field inflight? { close: fun() }
+---@field spinner? uv.uv_timer_t
 ---@field sidebar? { expanded: table<string, boolean>, index: table<integer, postmanlady.ui.SidebarItem> }
 
 ---@type postmanlady.ui.State?
@@ -160,6 +161,7 @@ function M.close()
   if not state then
     return
   end
+  response.stop_spinner(state)
   if state.inflight then
     pcall(function()
       state.inflight.close()

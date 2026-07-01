@@ -16,6 +16,24 @@ local ns = vim.api.nvim_create_namespace('postmanlady.response')
 --- Left accent bar drawn before section titles.
 local ACCENT_BAR = '▎'
 
+--- Braille spinner frames for the in-flight indicator.
+local SPINNER_FRAMES = { '⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏' }
+
+--- Stop and dispose of a state's spinner timer, if any.
+---@param state postmanlady.ui.State
+local function stop_spinner(state)
+  if state.spinner then
+    state.spinner:stop()
+    if not state.spinner:is_closing() then
+      state.spinner:close()
+    end
+    state.spinner = nil
+  end
+end
+
+--- Public alias so the orchestrator can stop the spinner on close.
+M.stop_spinner = stop_spinner
+
 --- Fallback reason phrases for common status codes (HTTP/2 status lines carry
 --- no reason phrase).
 local reasons = {
@@ -125,20 +143,44 @@ function M.render_welcome(state)
   canvas:flush(state.bufs.response, ns)
 end
 
---- Render an in-flight indicator.
+--- Render an animated in-flight indicator until the response arrives.
 ---@param state postmanlady.ui.State
 function M.render_loading(state)
-  set_winbar(state.wins.response, { { ' Sending… ', 'Meta' } })
-  local canvas = Canvas.new()
-  canvas:blank()
-  canvas:line({ { '   Sending request…', 'Meta' } })
-  canvas:flush(state.bufs.response, ns)
+  stop_spinner(state)
+  local frame = 1
+  local start = vim.uv.hrtime()
+
+  local function paint()
+    if not vim.api.nvim_buf_is_valid(state.bufs.response) then
+      stop_spinner(state)
+      return
+    end
+    local glyph = SPINNER_FRAMES[frame]
+    frame = frame % #SPINNER_FRAMES + 1
+    local elapsed = (vim.uv.hrtime() - start) / 1e6
+
+    set_winbar(state.wins.response, { { ' ' .. glyph .. '  Sending… ', 'Accent' } })
+    local canvas = Canvas.new()
+    canvas:blank()
+    canvas:line({
+      { '  ' .. glyph .. '  ', 'Accent' },
+      { 'Sending request…', 'Title' },
+      { ('   %d ms'):format(math.floor(elapsed)), 'Meta' },
+    })
+    canvas:flush(state.bufs.response, ns)
+  end
+
+  paint()
+  local timer = vim.uv.new_timer()
+  state.spinner = timer
+  timer:start(90, 90, vim.schedule_wrap(paint))
 end
 
 --- Render an error message.
 ---@param state postmanlady.ui.State
 ---@param message string
 function M.render_error(state, message)
+  stop_spinner(state)
   set_winbar(state.wins.response, { { '  Error ', 'StatusServerError' } })
   local canvas = Canvas.new()
   canvas:blank()
@@ -154,6 +196,7 @@ end
 ---@param state postmanlady.ui.State
 ---@param response postmanlady.http.Response
 function M.render(state, response)
+  stop_spinner(state)
   local hl = status_hl(response.status)
   local status_text = response.status > 0 and tostring(response.status) or '—'
   local reason = reason_for(response)
