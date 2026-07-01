@@ -38,9 +38,28 @@ local M = {
   _history = {},
 }
 
---- Resolve the active storage backend.
+--- Whether the missing-sqlite fallback warning has been emitted.
+local warned_sqlite = false
+
+--- Resolve the active storage backend from configuration. If the sqlite
+--- backend is selected but its dependency is missing, warn once and fall back
+--- to json so persistence keeps working.
 ---@return postmanlady.storage.Backend
 local function backend()
+  if config.get().storage_backend == 'sqlite' then
+    local sqlite = require('postmanlady.storage.sqlite')
+    if sqlite.available() then
+      return sqlite
+    end
+    if not warned_sqlite then
+      warned_sqlite = true
+      vim.notify(
+        'postmanlady: sqlite backend unavailable (kkharji/sqlite.lua not found); '
+          .. 'falling back to the json backend',
+        vim.log.levels.WARN
+      )
+    end
+  end
   return require('postmanlady.storage.json')
 end
 

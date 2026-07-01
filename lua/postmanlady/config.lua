@@ -90,6 +90,12 @@ local defaults = {
   ---@type string
   storage_dir = vim.fs.joinpath(vim.fn.stdpath('data') --[[@as string]], 'postmanlady'),
 
+  --- Which storage backend to persist with.
+  ---   * "json"   — one JSON file per data set (no dependencies).
+  ---   * "sqlite" — a single SQLite database; requires kkharji/sqlite.lua.
+  ---@type "json"|"sqlite"
+  storage_backend = 'json',
+
   --- Maximum number of entries kept in the request history.
   ---@type integer
   history_limit = 200,

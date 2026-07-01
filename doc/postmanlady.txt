@@ -113,8 +113,18 @@ for a live keymap overlay.
 Create a collection ahead of time with `a` in the sidebar. Saving a request
 presents a select menu of existing collections (or an option to create a new
 one), then prompts for a request name and persists it. Every send is recorded
-in history, bounded by `history_limit`. Collections, history, and environments
-are stored as JSON under `stdpath('data')/postmanlady`.
+in history, bounded by `history_limit`.
+
+Persistence uses a pluggable storage backend selected with `storage_backend`:
+
+    json (default)   One JSON file per data set under storage_dir. No
+                     dependencies.
+    sqlite           A single SQLite database (postmanlady.db). Requires
+                     kkharji/sqlite.lua and libsqlite3; if unavailable,
+                     postmanlady warns once and falls back to json.
+
+Both backends write incrementally — only the changed collection or history
+entry is persisted, not the whole store.
 
 ==============================================================================
 9. BACKENDS                                           *postmanlady-backends*
@@ -140,6 +150,7 @@ Defaults: >lua
       follow_redirects = true,
       verify_ssl = true,
       storage_dir = vim.fs.joinpath(vim.fn.stdpath('data'), 'postmanlady'),
+      storage_backend = 'json', -- 'json' | 'sqlite'
       history_limit = 200,
       ui = {
         sidebar_width = 36,
