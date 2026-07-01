@@ -47,6 +47,31 @@ function Request.new(opts)
   }, Request)
 end
 
+--- Whether a token is composed solely of ASCII letters, i.e. it looks like an
+--- HTTP method (whether or not it is a standard one).
+---@param token string
+---@return boolean
+local function looks_like_method(token)
+  if #token == 0 then
+    return false
+  end
+  for k = 1, #token do
+    local b = token:byte(k)
+    local is_alpha = (b >= 65 and b <= 90) or (b >= 97 and b <= 122)
+    if not is_alpha then
+      return false
+    end
+  end
+  return true
+end
+
+--- Whether a method is one of the standard HTTP methods postmanlady recognises.
+---@param method string
+---@return boolean
+function Request.is_standard_method(method)
+  return method_set[method:upper()] == true
+end
+
 --- Parse a header line into a name/value pair, or nil if it is not a header.
 ---@param line string
 ---@return { name: string, value: string }?
@@ -99,8 +124,12 @@ function Request.parse(lines)
       end
     end
 
+    -- A word-like first token followed by more text is the method, even if it
+    -- is not a standard one (e.g. a typo like `PUTS`). This keeps what the user
+    -- typed visible so it can be flagged, rather than silently defaulting to
+    -- GET. A lone token with no following URL is treated as the URL.
     local first = ws and line:sub(1, ws - 1) or line
-    if ws and method_set[first:upper()] then
+    if ws and looks_like_method(first) then
       req.method = first:upper()
       req.url = vim.trim(line:sub(ws + 1))
     else

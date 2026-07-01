@@ -19,6 +19,7 @@ end
 --- Short highlight names that also get a filled "badge" variant (`<name>Badge`)
 --- whose background is the source colour.
 local badge_sources = {
+  'Method',
   'MethodGet',
   'MethodPost',
   'MethodPut',

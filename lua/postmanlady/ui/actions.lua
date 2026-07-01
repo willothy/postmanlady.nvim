@@ -50,6 +50,12 @@ function M.send(state)
     vim.notify('postmanlady: request has no URL', vim.log.levels.WARN)
     return
   end
+  if not Request.is_standard_method(request.method) then
+    vim.notify(
+      ('postmanlady: non-standard HTTP method %q — sending as-is'):format(request.method),
+      vim.log.levels.WARN
+    )
+  end
 
   local spec, missing = request:resolve()
   if #missing > 0 then
