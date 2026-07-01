@@ -281,6 +281,9 @@ function M.sidebar_delete(state)
       storage.save_collections()
       refresh_sidebar(state)
     end
+  elseif item.kind == 'history' then
+    storage.remove_history(item.index)
+    refresh_sidebar(state)
   end
 end
 

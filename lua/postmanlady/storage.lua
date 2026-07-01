@@ -178,6 +178,18 @@ function M.record(entry)
   M.save_history()
 end
 
+--- Remove the history entry at the given index and persist.
+---@param index integer
+---@return boolean removed
+function M.remove_history(index)
+  if index >= 1 and index <= #M._history then
+    table.remove(M._history, index)
+    M.save_history()
+    return true
+  end
+  return false
+end
+
 --- Clear all history and persist.
 function M.clear_history()
   M._history = {}
