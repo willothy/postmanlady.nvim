@@ -1,0 +1,150 @@
+--- Configuration handling for postmanlady.nvim.
+---
+--- Holds the default configuration and merges user-supplied overrides into it.
+--- The resolved configuration is stored on the module and accessed through
+--- |postmanlady.config.get|.
+
+local M = {}
+
+--- Icons used throughout the UI. All glyphs are Nerd Font codepoints; users
+--- without a patched font should override these with plain-text equivalents.
+---@class postmanlady.Config.Icons
+local default_icons = {
+  collection = '',
+  request = '',
+  folder_closed = '',
+  folder_open = '',
+  history = '',
+  environment = '',
+  method = '',
+  send = '',
+  chevron_closed = '',
+  chevron_open = '',
+}
+
+--- Highlight-group configuration. Values map postmanlady groups to either an
+--- existing highlight group (string) or an explicit highlight definition
+--- (table, passed verbatim to |nvim_set_hl()|).
+---@class postmanlady.Config.Highlights
+local default_highlights = {
+  Title = { link = 'Title' },
+  Method = { link = 'Function' },
+  Url = { link = 'Underlined' },
+  Header = { link = 'Identifier' },
+  StatusOk = { link = 'DiagnosticOk' },
+  StatusRedirect = { link = 'DiagnosticInfo' },
+  StatusClientError = { link = 'DiagnosticWarn' },
+  StatusServerError = { link = 'DiagnosticError' },
+  Meta = { link = 'Comment' },
+  Selection = { link = 'Visual' },
+  Icon = { link = 'Special' },
+}
+
+---@class postmanlady.Config
+local defaults = {
+  --- Which HTTP transport backend to use.
+  ---   * "curl" — full metadata (status, headers, timing, size) via `vim.system`.
+  ---   * "net"  — Neovim's native `vim.net.request`; body only, no status/headers.
+  ---@type "curl"|"net"
+  backend = 'curl',
+
+  --- Request timeout in milliseconds. Applies to the curl backend.
+  ---@type integer
+  timeout = 30000,
+
+  --- Whether to follow HTTP redirects.
+  ---@type boolean
+  follow_redirects = true,
+
+  --- Whether to verify TLS certificates. Disable only for local development.
+  ---@type boolean
+  verify_ssl = true,
+
+  --- Directory used to persist collections, environments and history.
+  --- Defaults to `stdpath('data')/postmanlady`.
+  ---@type string
+  storage_dir = vim.fs.joinpath(vim.fn.stdpath('data') --[[@as string]], 'postmanlady'),
+
+  --- Maximum number of entries kept in the request history.
+  ---@type integer
+  history_limit = 200,
+
+  ui = {
+    --- Width of the collections/history sidebar in columns.
+    ---@type integer
+    sidebar_width = 36,
+
+    --- Fraction of the remaining width given to the request editor; the
+    --- response viewer receives the rest. Range (0, 1).
+    ---@type number
+    editor_ratio = 0.5,
+
+    --- Window border style used for any floating helpers.
+    ---@type string|string[]
+    border = 'rounded',
+
+    --- Whether to pretty-print JSON response bodies.
+    ---@type boolean
+    pretty_print = true,
+
+    icons = default_icons,
+  },
+
+  highlights = default_highlights,
+
+  --- Buffer-local keymaps, grouped by the pane they apply to. Set any mapping
+  --- to `false` to disable it.
+  keymaps = {
+    --- Mappings active in every postmanlady pane.
+    global = {
+      --- Send the current request.
+      send = '<C-CR>',
+      --- Close the postmanlady tabpage.
+      quit = 'q',
+      --- Cycle focus between panes.
+      next_pane = '<Tab>',
+      prev_pane = '<S-Tab>',
+    },
+    sidebar = {
+      --- Open the item under the cursor.
+      select = '<CR>',
+      --- Create a new request in the focused collection.
+      new_request = 'a',
+      --- Delete the item under the cursor.
+      delete = 'd',
+      --- Toggle expansion of the tree node under the cursor.
+      toggle = '<Space>',
+    },
+    editor = {
+      --- Send the current request.
+      send = '<CR>',
+      --- Save the current request into the active collection.
+      save = '<C-s>',
+    },
+  },
+}
+
+---@type postmanlady.Config
+local config = vim.deepcopy(defaults)
+
+--- Merge user options over the defaults and store the result.
+---@param opts? postmanlady.Config
+---@return postmanlady.Config
+function M.setup(opts)
+  config = vim.tbl_deep_extend('force', vim.deepcopy(defaults), opts or {})
+  return config
+end
+
+--- Return the resolved configuration.
+---@return postmanlady.Config
+function M.get()
+  return config
+end
+
+--- Return a copy of the default configuration.
+---@return postmanlady.Config
+function M.defaults()
+  return vim.deepcopy(defaults)
+end
+
+return M
