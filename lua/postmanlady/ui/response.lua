@@ -201,18 +201,18 @@ function M.render(state, response)
   local status_text = response.status > 0 and tostring(response.status) or '—'
   local reason = reason_for(response)
 
-  local summary = {
-    { ' ' .. status_text .. (reason ~= '' and (' ' .. reason) or '') .. ' ', hl },
-    { '  ', 'Meta' },
-    { ('%d ms'):format(math.floor(response.time_ms + 0.5)), 'Meta' },
-    { '  ·  ', 'Meta' },
-    { human_size(response.size), 'Meta' },
-  }
+  -- The status summary lives in the (persistent) winbar so it stays visible as
+  -- the body scrolls; it is intentionally not repeated in the buffer.
+  local meta = { ('%d ms'):format(math.floor(response.time_ms + 0.5)), human_size(response.size) }
   if response.http_version then
-    vim.list_extend(summary, { { '  ·  ', 'Meta' }, { 'HTTP/' .. response.http_version, 'Meta' } })
+    table.insert(meta, 'HTTP/' .. response.http_version)
   end
+  local summary = {
+    { ' ' .. status_text .. (reason ~= '' and (' ' .. reason) or '') .. ' ', hl .. 'Badge' },
+    { '   ' .. table.concat(meta, '  ·  '), 'Meta' },
+  }
   if response.backend == 'net' then
-    vim.list_extend(summary, { { '  ·  ', 'Meta' }, { 'net backend (body only)', 'Meta' } })
+    vim.list_extend(summary, { { '  ·  net backend (body only)', 'Meta' } })
   end
   set_winbar(state.wins.response, summary)
 
@@ -221,20 +221,7 @@ function M.render(state, response)
     canvas:line({ { ' ' .. ACCENT_BAR .. ' ', 'Accent' }, { title, 'Title' } })
   end
 
-  -- Status badge line.
   canvas:blank()
-  local meta = { ('%d ms'):format(math.floor(response.time_ms + 0.5)), human_size(response.size) }
-  if response.http_version then
-    table.insert(meta, 'HTTP/' .. response.http_version)
-  end
-  canvas:line({
-    { '  ', 'Meta' },
-    { ' ' .. status_text .. ' ', hl .. 'Badge' },
-    { reason ~= '' and (' ' .. reason) or '', hl },
-    { '   ' .. table.concat(meta, '  ·  '), 'Meta' },
-  })
-  canvas:blank()
-
   section('Request')
   canvas:line({ { '   ' .. (response.url or ''), 'Url' } })
   canvas:blank()
