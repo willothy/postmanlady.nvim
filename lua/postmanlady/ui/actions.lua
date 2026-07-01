@@ -264,23 +264,35 @@ end
 function M.attach(state)
   local km = config.get().keymaps
 
-  -- Send is available from every pane, in normal and insert mode.
+  local function close()
+    require('postmanlady.ui').close()
+  end
+
+  -- Global maps are bound on every pane, including the editor. They use control
+  -- chords so they never shadow editing keys.
   for _, buf in pairs(state.bufs) do
     bufmap(buf, { 'n', 'i' }, km.global.send, function()
       M.send(state)
     end, 'Send request')
+    bufmap(buf, 'n', km.global.close, close, 'Close UI')
+    bufmap(buf, 'n', km.global.focus_left, function()
+      vim.cmd('wincmd h')
+    end, 'Focus left pane')
+    bufmap(buf, 'n', km.global.focus_right, function()
+      vim.cmd('wincmd l')
+    end, 'Focus right pane')
+    bufmap(buf, 'n', km.global.help, function()
+      require('postmanlady.ui.help').toggle()
+    end, 'Toggle help')
   end
 
-  -- Quit and pane cycling are bound on the read-only panes so they never
-  -- shadow editing keys in the request buffer.
+  -- Single-letter convenience keys are safe on the read-only panes only.
   for _, buf in ipairs({ state.bufs.sidebar, state.bufs.response }) do
-    bufmap(buf, 'n', km.global.quit, function()
-      require('postmanlady.ui').close()
-    end, 'Close UI')
-    bufmap(buf, 'n', km.global.next_pane, function()
+    bufmap(buf, 'n', km.readonly.close, close, 'Close UI')
+    bufmap(buf, 'n', km.readonly.next_pane, function()
       M.focus(state, 1)
     end, 'Focus next pane')
-    bufmap(buf, 'n', km.global.prev_pane, function()
+    bufmap(buf, 'n', km.readonly.prev_pane, function()
       M.focus(state, -1)
     end, 'Focus previous pane')
   end

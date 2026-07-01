@@ -95,12 +95,24 @@ local defaults = {
   --- Buffer-local keymaps, grouped by the pane they apply to. Set any mapping
   --- to `false` to disable it.
   keymaps = {
-    --- Mappings active in every postmanlady pane.
+    --- Mappings active in every postmanlady pane, including the editor. These
+    --- use control chords so they never shadow editing keys.
     global = {
-      --- Send the current request.
+      --- Send the current request (normal and insert mode).
       send = '<C-CR>',
-      --- Close the postmanlady tabpage.
-      quit = 'q',
+      --- Close the whole postmanlady UI.
+      close = '<C-c>',
+      --- Focus the pane to the left / right.
+      focus_left = '<C-h>',
+      focus_right = '<C-l>',
+      --- Show the keymap help overlay.
+      help = 'g?',
+    },
+    --- Extra convenience keys bound only on the read-only panes (sidebar and
+    --- response), where single-letter maps are safe.
+    readonly = {
+      --- Close the UI.
+      close = 'q',
       --- Cycle focus between panes.
       next_pane = '<Tab>',
       prev_pane = '<S-Tab>',
