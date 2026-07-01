@@ -19,7 +19,8 @@ local function set_winbar(state)
   end
   local icons = config.get().ui.icons
   local group = highlight.group('Title')
-  local context = state.current_collection and (' — ' .. state.current_collection) or ' — scratch'
+  local context = state.current_collection and (' — ' .. state.current_collection)
+    or ' — scratch'
   vim.wo[win].winbar = ('%%#%s# %s Request%s%%*'):format(group, icons.request, context)
 end
 

@@ -174,7 +174,10 @@ function M.render(state, response)
   canvas:line({
     { '  ' .. status_text, hl },
     { reason ~= '' and (' ' .. reason) or '', hl },
-    { ('   %d ms   %s'):format(math.floor(response.time_ms + 0.5), human_size(response.size)), 'Meta' },
+    {
+      ('   %d ms   %s'):format(math.floor(response.time_ms + 0.5), human_size(response.size)),
+      'Meta',
+    },
   })
   canvas:line({ { '  ' .. (response.url or ''), 'Url' } })
   canvas:blank()

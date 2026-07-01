@@ -110,7 +110,10 @@ function M.render(state)
     local method = entry.request.method or 'GET'
     local url = entry.request.url or ''
     local line = canvas:line({
-      { '   ' .. ('%3s'):format(history_suffix(entry)) .. ' ', entry.error and 'StatusServerError' or 'Meta' },
+      {
+        '   ' .. ('%3s'):format(history_suffix(entry)) .. ' ',
+        entry.error and 'StatusServerError' or 'Meta',
+      },
       { ('%-5s'):format(method), 'Method' },
       { url },
     })

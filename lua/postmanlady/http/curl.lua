@@ -156,8 +156,7 @@ function M.request(req, callback)
     vim.schedule(function()
       if result.code ~= 0 then
         local stderr = result.stderr and vim.trim(tostring(result.stderr)) or ''
-        local message = stderr ~= '' and stderr
-          or ('curl exited with code %d'):format(result.code)
+        local message = stderr ~= '' and stderr or ('curl exited with code %d'):format(result.code)
         unlink(headerfile)
         unlink(bodyfile)
         callback(message, nil)
