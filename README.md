@@ -123,7 +123,9 @@ Persistence goes through a pluggable storage backend, selected with
   if it isn't available, postmanlady warns once and falls back to `json`.
 
 Both write incrementally — only the changed collection or history entry is
-persisted, not the whole store.
+persisted, not the whole store. The json backend writes asynchronously
+(`vim.uv`) so saves never block the editor, and flushes any pending writes on
+exit.
 
 ## Backends
 

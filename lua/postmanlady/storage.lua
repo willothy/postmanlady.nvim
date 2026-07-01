@@ -201,6 +201,16 @@ function M.clear_history()
   backend().clear_history()
 end
 
+--- Force any pending asynchronous writes to complete synchronously. The json
+--- backend flushes on exit automatically; this is for callers that need the
+--- on-disk files to be up to date immediately.
+function M.flush()
+  local b = backend()
+  if b.flush then
+    b.flush()
+  end
+end
+
 --- Persist environments and the active selection.
 function M.save_environments()
   local active = environment.active()
