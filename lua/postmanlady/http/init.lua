@@ -44,6 +44,19 @@ local function backend_for(name)
   return require('postmanlady.http.curl')
 end
 
+--- Return `value` if non-nil, otherwise `fallback`. Correctly preserves an
+--- explicit `false` (unlike the `x == nil and a or b` idiom).
+---@generic T
+---@param value T?
+---@param fallback T
+---@return T
+local function default(value, fallback)
+  if value == nil then
+    return fallback
+  end
+  return value
+end
+
 --- Fill in configuration-derived defaults for a partially-specified request.
 ---@param spec postmanlady.http.RequestSpec
 ---@return postmanlady.http.Request
@@ -55,9 +68,8 @@ local function resolve(spec)
     headers = spec.headers or {},
     body = spec.body,
     timeout = spec.timeout or cfg.timeout,
-    follow_redirects = spec.follow_redirects == nil and cfg.follow_redirects
-      or spec.follow_redirects,
-    verify_ssl = spec.verify_ssl == nil and cfg.verify_ssl or spec.verify_ssl,
+    follow_redirects = default(spec.follow_redirects, cfg.follow_redirects),
+    verify_ssl = default(spec.verify_ssl, cfg.verify_ssl),
   }
 end
 
