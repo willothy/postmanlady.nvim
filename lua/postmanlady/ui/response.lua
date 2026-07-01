@@ -13,6 +13,9 @@ local M = {}
 
 local ns = vim.api.nvim_create_namespace('postmanlady.response')
 
+--- Left accent bar drawn before section titles.
+local ACCENT_BAR = '▎'
+
 --- Fallback reason phrases for common status codes (HTTP/2 status lines carry
 --- no reason phrase).
 local reasons = {
@@ -171,24 +174,35 @@ function M.render(state, response)
   set_winbar(state.wins.response, summary)
 
   local canvas = Canvas.new()
+  local function section(title)
+    canvas:line({ { ' ' .. ACCENT_BAR .. ' ', 'Accent' }, { title, 'Title' } })
+  end
+
+  -- Status badge line.
+  canvas:blank()
+  local meta = { ('%d ms'):format(math.floor(response.time_ms + 0.5)), human_size(response.size) }
+  if response.http_version then
+    table.insert(meta, 'HTTP/' .. response.http_version)
+  end
   canvas:line({
-    { '  ' .. status_text, hl },
+    { '  ', 'Meta' },
+    { ' ' .. status_text .. ' ', hl .. 'Badge' },
     { reason ~= '' and (' ' .. reason) or '', hl },
-    {
-      ('   %d ms   %s'):format(math.floor(response.time_ms + 0.5), human_size(response.size)),
-      'Meta',
-    },
+    { '   ' .. table.concat(meta, '  ·  '), 'Meta' },
   })
-  canvas:line({ { '  ' .. (response.url or ''), 'Url' } })
   canvas:blank()
 
-  canvas:line({ { '  Headers', 'Title' } })
+  section('Request')
+  canvas:line({ { '   ' .. (response.url or ''), 'Url' } })
+  canvas:blank()
+
+  section('Headers')
   if #response.headers.entries == 0 then
-    canvas:line({ { '    (none reported)', 'Meta' } })
+    canvas:line({ { '     (none reported by this backend)', 'Meta' } })
   else
     for _, entry in ipairs(response.headers.entries) do
       canvas:line({
-        { '    ' .. entry.name, 'Header' },
+        { '   ' .. entry.name, 'Header' },
         { ': ', 'Meta' },
         { entry.value },
       })
@@ -196,9 +210,14 @@ function M.render(state, response)
   end
   canvas:blank()
 
-  canvas:line({ { '  Body', 'Title' } })
-  for _, line in ipairs(body_lines(response)) do
-    canvas:raw('  ' .. line)
+  section('Body')
+  local body = body_lines(response)
+  if #body == 1 and body[1] == '' then
+    canvas:line({ { '     (empty)', 'Meta' } })
+  else
+    for _, line in ipairs(body) do
+      canvas:raw('   ' .. line)
+    end
   end
 
   canvas:flush(state.bufs.response, ns)

@@ -6,6 +6,7 @@
 --- |postmanlady.ui.actions|.
 
 local config = require('postmanlady.config')
+local highlight = require('postmanlady.highlight')
 local editor = require('postmanlady.ui.editor')
 local sidebar = require('postmanlady.ui.sidebar')
 local response = require('postmanlady.ui.response')
@@ -56,18 +57,32 @@ end
 
 --- Apply common window options for a pane.
 ---@param win integer
----@param opts { wrap?: boolean, fixwidth?: boolean }
+---@param opts { wrap?: boolean, fixwidth?: boolean, cursorline?: boolean, panel?: boolean }
 local function setup_win(win, opts)
   vim.wo[win].number = false
   vim.wo[win].relativenumber = false
   vim.wo[win].signcolumn = 'no'
   vim.wo[win].foldcolumn = '0'
-  vim.wo[win].cursorline = true
+  vim.wo[win].cursorline = opts.cursorline == true
   vim.wo[win].wrap = opts.wrap == true
   vim.wo[win].list = false
+  vim.wo[win].fillchars = 'eob: '
   if opts.fixwidth then
     vim.wo[win].winfixwidth = true
   end
+
+  -- Read-only panes read as side panels; the editor keeps the normal
+  -- background so it remains the focal, editable surface.
+  local groups = {
+    'CursorLine:' .. highlight.group('CursorLine'),
+    'WinBar:' .. highlight.group('Panel'),
+    'WinBarNC:' .. highlight.group('Panel'),
+  }
+  if opts.panel then
+    table.insert(groups, 'Normal:' .. highlight.group('Panel'))
+    table.insert(groups, 'EndOfBuffer:' .. highlight.group('Panel'))
+  end
+  vim.wo[win].winhighlight = table.concat(groups, ',')
 end
 
 --- Build the tabpage layout and return the populated state.
@@ -97,10 +112,9 @@ local function build_layout()
   local response_buf = make_buf('response', false)
   vim.api.nvim_win_set_buf(response_win, response_buf)
 
-  setup_win(sidebar_win, { fixwidth = true })
+  setup_win(sidebar_win, { fixwidth = true, panel = true, cursorline = true })
   setup_win(editor_win, { wrap = false })
-  setup_win(response_win, { wrap = true })
-  vim.wo[editor_win].cursorline = false
+  setup_win(response_win, { wrap = true, panel = true })
 
   -- Split the space right of the sidebar between editor and response.
   local remaining = vim.o.columns - cfg.ui.sidebar_width

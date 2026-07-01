@@ -10,18 +10,31 @@ local config = require('postmanlady.config')
 
 local M = {}
 
---- Set the editor pane winbar to reflect the request context.
+--- Set the editor pane winbar to reflect a request's context.
 ---@param state postmanlady.ui.State
-local function set_winbar(state)
+---@param request? postmanlady.Request Request to display (defaults to the loaded one).
+local function set_winbar(state, request)
   local win = state.wins.editor
   if not vim.api.nvim_win_is_valid(win) then
     return
   end
   local icons = config.get().ui.icons
-  local group = highlight.group('Title')
+  request = request or state.current_request
+  local method = request and request.method or 'GET'
+  local badge = highlight.group(highlight.method_group(method) .. 'Badge')
+  local title = highlight.group('Title')
+  local meta = highlight.group('Meta')
+
+  local name = request and request.name and request.name ~= '' and request.name
+    or (icons.request .. ' Request')
   local context = state.current_collection and (' — ' .. state.current_collection)
     or ' — scratch'
-  vim.wo[win].winbar = ('%%#%s# %s Request%s%%*'):format(group, icons.request, context)
+
+  vim.wo[win].winbar = table.concat({
+    ('%%#%s# %s %%*'):format(badge, method),
+    (' %%#%s#%s%%*'):format(title, name),
+    ('%%#%s#%s%%*'):format(meta, context),
+  })
 end
 
 --- Load a request into the editor buffer.
@@ -33,6 +46,15 @@ function M.load(state, request)
   vim.bo[buf].modifiable = true
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, request:render())
   set_winbar(state)
+
+  -- Live-update the winbar method badge as the request line is edited.
+  vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI' }, {
+    buffer = buf,
+    group = vim.api.nvim_create_augroup('PostmanLadyEditor' .. buf, { clear = true }),
+    callback = function()
+      set_winbar(state, Request.parse(vim.api.nvim_buf_get_lines(buf, 0, -1, false)))
+    end,
+  })
 end
 
 --- Parse the current editor buffer contents into a request model.

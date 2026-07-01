@@ -7,7 +7,11 @@
 local Canvas = require('postmanlady.ui.render')
 local storage = require('postmanlady.storage')
 local environment = require('postmanlady.environment')
+local highlight = require('postmanlady.highlight')
 local config = require('postmanlady.config')
+
+--- Left accent bar drawn before section titles.
+local ACCENT_BAR = '▎'
 
 local M = {}
 
@@ -42,6 +46,19 @@ local function history_suffix(entry)
   return '—'
 end
 
+--- Whether a request row is the one currently loaded in the editor.
+---@param state postmanlady.ui.State
+---@param collection string
+---@param request postmanlady.Request
+---@return boolean
+local function is_active(state, collection, request)
+  return state.current_collection == collection
+    and state.current_request ~= nil
+    and state.current_request.name == request.name
+    and request.name ~= nil
+    and request.name ~= ''
+end
+
 --- Render the sidebar for the current state.
 ---@param state postmanlady.ui.State
 function M.render(state)
@@ -54,39 +71,51 @@ function M.render(state)
     sb.index[line] = item
   end
 
-  -- Header: active environment and backend.
+  local function section(title)
+    canvas:line({ { ' ' .. ACCENT_BAR .. ' ', 'Accent' }, { title, 'Title' } })
+  end
+
+  -- Title bar.
+  canvas:blank()
+  canvas:line({ { '  ' .. icons.send .. '  ', 'Accent' }, { 'postmanlady', 'Title' } })
   local active_env = environment.active()
   canvas:line({
-    { ' ' .. icons.environment .. ' ', 'Icon' },
+    { '     ' .. icons.environment .. ' ', 'Icon' },
     { active_env and active_env.name or 'no environment', 'Meta' },
+    { '  •  ' .. config.get().backend, 'Meta' },
   })
-  canvas:line({ { '   backend: ' .. config.get().backend, 'Meta' } })
   canvas:blank()
 
   -- Collections.
-  canvas:line({ { ' Collections', 'Title' } })
+  section('COLLECTIONS')
   local collections = storage.collections()
   if #collections == 0 then
-    canvas:line({ { '   (none — press a to create)', 'Meta' } })
+    canvas:line({
+      { '     (none — press ', 'Meta' },
+      { 'a', 'Accent' },
+      { ' to create)', 'Meta' },
+    })
   end
   for _, collection in ipairs(collections) do
     local expanded = sb.expanded[collection.name]
     local chevron = expanded and icons.chevron_open or icons.chevron_closed
+    local folder = expanded and icons.folder_open or icons.folder_closed
     local line = canvas:line({
-      { '  ' .. chevron .. ' ', 'Icon' },
-      { icons.collection .. ' ', 'Icon' },
+      { '   ' .. chevron .. ' ', 'Icon' },
+      { folder .. ' ', 'Icon' },
       { collection.name, 'Header' },
-      { ('  (%d)'):format(#collection.requests), 'Meta' },
+      { ('  %d'):format(#collection.requests), 'Meta' },
     })
     map(line, { kind = 'collection', collection = collection.name })
 
     if expanded then
       for index, request in ipairs(collection.requests) do
         local label = request.name and request.name ~= '' and request.name or request.url
+        local active = is_active(state, collection.name, request)
         local rline = canvas:line({
-          { '       ', 'Meta' },
-          { ('%-6s'):format(request.method), 'Method' },
-          { label },
+          { active and '     ▸ ' or '       ', 'Accent' },
+          { (' %-4s '):format(request.method), highlight.method_group(request.method) .. 'Badge' },
+          { ' ' .. label, active and 'Title' or nil },
         })
         map(rline, {
           kind = 'request',
@@ -100,22 +129,20 @@ function M.render(state)
   canvas:blank()
 
   -- History (most recent first).
-  canvas:line({ { ' ' .. icons.history .. ' History', 'Title' } })
+  section('HISTORY')
   local history = storage.history()
   if #history == 0 then
-    canvas:line({ { '   (empty)', 'Meta' } })
+    canvas:line({ { '     (empty)', 'Meta' } })
   end
   for i = #history, 1, -1 do
     local entry = history[i]
     local method = entry.request.method or 'GET'
     local url = entry.request.url or ''
+    local status_hl = entry.error and 'StatusServerError' or 'Meta'
     local line = canvas:line({
-      {
-        '   ' .. ('%3s'):format(history_suffix(entry)) .. ' ',
-        entry.error and 'StatusServerError' or 'Meta',
-      },
-      { ('%-5s'):format(method), 'Method' },
-      { url },
+      { '   ' .. ('%3s'):format(history_suffix(entry)) .. ' ', status_hl },
+      { ('%-5s'):format(method), highlight.method_group(method) },
+      { ' ' .. url },
     })
     map(line, { kind = 'history', index = i, entry = entry })
   end
