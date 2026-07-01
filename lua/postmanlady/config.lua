@@ -6,20 +6,29 @@
 
 local M = {}
 
---- Icons used throughout the UI. All glyphs are Nerd Font codepoints; users
---- without a patched font should override these with plain-text equivalents.
+--- Icons used throughout the UI. All glyphs are Nerd Font codepoints, built from
+--- their code points via |nr2char()| so the source stays ASCII and the
+--- multibyte glyphs cannot be lost in transit. Users without a patched font
+--- should override these with plain-text equivalents. The chosen code points
+--- are all in the classic Font Awesome range shipped by every Nerd Font.
+---@param cp integer
+---@return string
+local function glyph(cp)
+  return vim.fn.nr2char(cp)
+end
+
 ---@class postmanlady.Config.Icons
 local default_icons = {
-  collection = '',
-  request = '',
-  folder_closed = '',
-  folder_open = '',
-  history = '',
-  environment = '',
-  method = '',
-  send = '',
-  chevron_closed = '▸',
-  chevron_open = '▾',
+  collection = glyph(0xF1B3), -- nf-fa-cubes
+  request = glyph(0xF15C), -- nf-fa-file_text
+  folder_closed = glyph(0xF07B), -- nf-fa-folder
+  folder_open = glyph(0xF07C), -- nf-fa-folder_open
+  history = glyph(0xF1DA), -- nf-fa-history
+  environment = glyph(0xF0AC), -- nf-fa-globe
+  method = glyph(0xF0E7), -- nf-fa-bolt
+  send = glyph(0xF1D8), -- nf-fa-paper_plane
+  chevron_closed = glyph(0xF0DA), -- nf-fa-caret_right
+  chevron_open = glyph(0xF0D7), -- nf-fa-caret_down
 }
 
 --- Highlight-group configuration. Values map postmanlady groups to either an

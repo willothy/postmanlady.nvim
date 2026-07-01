@@ -71,8 +71,12 @@ function M.render(state)
     sb.index[line] = item
   end
 
-  local function section(title)
-    canvas:line({ { ' ' .. ACCENT_BAR .. ' ', 'Accent' }, { title, 'Title' } })
+  local function section(title, icon)
+    canvas:line({
+      { ' ' .. ACCENT_BAR .. ' ', 'Accent' },
+      { icon .. '  ', 'Icon' },
+      { title, 'Title' },
+    })
   end
 
   -- Title bar. The icon column is shared by the title and environment rows so
@@ -92,7 +96,7 @@ function M.render(state)
   local new_collection_key = keymaps.sidebar.new_collection or 'a'
   local save_key = keymaps.editor.save or '<C-s>'
 
-  section('COLLECTIONS')
+  section('COLLECTIONS', icons.collection)
   local collections = storage.collections()
   if #collections == 0 then
     canvas:line({
@@ -143,7 +147,7 @@ function M.render(state)
   canvas:blank()
 
   -- History (most recent first).
-  section('HISTORY')
+  section('HISTORY', icons.history)
   local history = storage.history()
   if #history == 0 then
     canvas:line({ { '   (empty)', 'Meta' } })
