@@ -24,6 +24,7 @@ local M = {}
 ---@field last_response? postmanlady.http.Response
 ---@field inflight? { close: fun() }
 ---@field spinner? uv.uv_timer_t
+---@field editor_cursor_line? integer Last known editor cursor line (for section snapping).
 ---@field sidebar? { expanded: table<string, boolean>, index: table<integer, postmanlady.ui.SidebarItem> }
 
 ---@type postmanlady.ui.State?

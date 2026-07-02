@@ -165,6 +165,9 @@ local defaults = {
       send = '<CR>',
       --- Save the current request into the active collection.
       save = '<C-s>',
+      --- Jump the cursor to the next / previous form section.
+      next_section = ']]',
+      prev_section = '[[',
     },
   },
 }

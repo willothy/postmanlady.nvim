@@ -362,6 +362,12 @@ function M.attach(state)
   bufmap(state.bufs.editor, { 'n', 'i' }, km.editor.save, function()
     M.save_request(state)
   end, 'Save request')
+  bufmap(state.bufs.editor, 'n', km.editor.next_section, function()
+    editor.jump_section(state, 1)
+  end, 'Next section')
+  bufmap(state.bufs.editor, 'n', km.editor.prev_section, function()
+    editor.jump_section(state, -1)
+  end, 'Previous section')
 
   -- Sidebar.
   bufmap(state.bufs.sidebar, 'n', km.sidebar.select, function()

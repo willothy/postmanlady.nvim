@@ -86,7 +86,9 @@ POST  https://api.example.com/users
   sections).
 
 Edit rows freely — add or remove headers/params, change the body, switch the
-auth type — and send; the form is parsed back into the request.
+auth type — and send; the form is parsed back into the request. The `▎` section
+headers are structural chrome: the cursor snaps off them (so they can't be
+edited by accident), and `]]` / `[[` jump between sections.
 
 ### Variables and environments
 
@@ -107,6 +109,7 @@ Keymaps are buffer-local per pane and fully configurable. Defaults:
 | all (incl. editor)| `g?`               | Toggle the keymap help overlay   |
 | editor            | `<CR>`             | Send the request                 |
 | editor            | `<C-s>`            | Save the request to a collection |
+| editor            | `]]` / `[[`        | Jump to next / previous section  |
 | sidebar           | `<CR>`             | Open / toggle the item           |
 | sidebar           | `<Space>`          | Toggle a collection              |
 | sidebar           | `a`                | New (empty) collection           |

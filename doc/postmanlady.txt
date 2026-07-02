@@ -84,7 +84,9 @@ Sections:
     - Body: everything under the `▎ Body` header, verbatim.
     - Lines beginning with `#` are comments.
 
-Edit rows freely and send; the form is parsed back into the request.
+Edit rows freely and send; the form is parsed back into the request. The `▎`
+section headers are structural chrome: the cursor snaps off them so they can't
+be edited by accident, and `]]` / `[[` jump between sections.
 
 ==============================================================================
 6. VARIABLES AND ENVIRONMENTS                        *postmanlady-variables*
@@ -107,6 +109,7 @@ Keymaps are buffer-local per pane and configurable under `keymaps` (see
     all (incl. editor) g?             Toggle the keymap help overlay
     editor             <CR>           Send the request
     editor             <C-s>          Save the request to a collection
+    editor             ]] / [[        Jump to next / previous section
     sidebar            <CR>           Open / toggle the item
     sidebar            <Space>        Toggle a collection
     sidebar            a              New (empty) collection
