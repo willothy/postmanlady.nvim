@@ -1,40 +1,28 @@
---- Stacked request form for postmanlady.nvim.
+--- Stacked request form model for postmanlady.nvim.
 ---
---- Renders a |postmanlady.Request| as an editable, Postman-style form and
---- parses it back. All sections are shown at once in one buffer:
+--- Decomposes a |postmanlady.Request| into the editable rows of each form
+--- section (Query Params, Headers, Auth, Body) and reassembles a request from
+--- them. The section *headers* are not part of this model — the editor renders
+--- them as non-editable virtual lines and tracks section boundaries with
+--- extmarks (see |postmanlady.ui.editor|); this module only deals with the
+--- editable content of each section.
 ---
----     POST  https://api.example.com/users
----
----     ▎ Query Params
----       active = true
----
----     ▎ Headers
----       Content-Type  : application/json
----
----     ▎ Auth
----       Type: bearer
----       Token: {{token}}
----
----     ▎ Body  (json)
----       { "name": "{{name}}" }
----
---- `render` and `parse` are inverse: query params are a view of the URL's query
---- string, and Auth is a view of the `Authorization` header, so the underlying
---- model stays a plain Request. The parser is hand-written (no patterns).
+--- Query params are a view of the URL's query string (percent-encoded
+--- round-trip) and Auth is a view of the `Authorization` header (Bearer and
+--- Basic), so the underlying model stays a plain Request. The parser is
+--- hand-written (no patterns).
 
 local Request = require('postmanlady.request')
 
 local M = {}
 
---- Left accent bar prefixing section headers.
-local ACCENT = '▎'
-
---- Ordered section definitions: the rendered title and the key parsed back.
-local sections = {
-  params = 'Query Params',
-  headers = 'Headers',
-  auth = 'Auth',
-  body = 'Body',
+--- Ordered section descriptors. `verbatim` sections (the body) keep their text
+--- exactly; others are trimmed, line-oriented `key/value` rows.
+M.sections = {
+  { key = 'params', title = 'Query Params' },
+  { key = 'headers', title = 'Headers' },
+  { key = 'auth', title = 'Auth' },
+  { key = 'body', title = 'Body', verbatim = true },
 }
 
 --- Unreserved URL characters that never need percent-encoding (RFC 3986).
@@ -74,8 +62,7 @@ local function percent_decode(str)
   while i <= len do
     local c = str:sub(i, i)
     if c == '%' and i + 2 <= len then
-      local hex = str:sub(i + 1, i + 2)
-      local byte = tonumber(hex, 16)
+      local byte = tonumber(str:sub(i + 1, i + 2), 16)
       if byte then
         out[#out + 1] = string.char(byte)
         i = i + 3
@@ -206,29 +193,19 @@ local function parse_request_line(line)
   return 'GET', line
 end
 
---- Identify a section header line, returning its parsed key.
----@param trimmed string
----@return string? key One of the keys of `sections`, or nil.
-local function section_key(trimmed)
-  if trimmed:sub(1, #ACCENT) ~= ACCENT then
-    return nil
-  end
-  local title = vim.trim(trimmed:sub(#ACCENT + 1))
-  for key, name in pairs(sections) do
-    if title:sub(1, #name) == name then
-      return key
-    end
-  end
-  return 'unknown'
-end
+--- The editable content of a request, split into per-section row lists.
+---@class postmanlady.ui.form.Content
+---@field line string The request line (`METHOD URL`).
+---@field params string[] `key = value` rows.
+---@field headers string[] `Key: Value` rows.
+---@field auth string[] Auth field rows (`Type:` and its fields).
+---@field body string[] Verbatim body lines.
 
---- Render a request as stacked-form buffer lines.
+--- Decompose a request into editable per-section rows.
 ---@param request postmanlady.Request
----@return string[]
-function M.render(request)
-  local lines = {}
+---@return postmanlady.ui.form.Content
+function M.to_content(request)
   local base, query = split_url(request.url or '')
-  local params = parse_query(query)
 
   -- Split the Authorization header out into the Auth section when recognised.
   local auth = { type = 'none' }
@@ -245,123 +222,118 @@ function M.render(request)
     end
   end
 
-  table.insert(lines, request.method .. '  ' .. base)
-  table.insert(lines, '')
-
-  table.insert(lines, ACCENT .. ' ' .. sections.params)
-  if #params == 0 then
-    table.insert(lines, '  # key = value')
-  else
-    for _, param in ipairs(params) do
-      table.insert(lines, '  ' .. param.key .. ' = ' .. param.value)
-    end
+  local params = {}
+  for _, param in ipairs(parse_query(query)) do
+    params[#params + 1] = param.key .. ' = ' .. param.value
   end
-  table.insert(lines, '')
 
-  table.insert(lines, ACCENT .. ' ' .. sections.headers)
-  if #headers == 0 then
-    table.insert(lines, '  # Key: Value')
-  else
-    local width = 0
-    for _, header in ipairs(headers) do
-      width = math.max(width, #header.name)
-    end
-    for _, header in ipairs(headers) do
-      table.insert(
-        lines,
-        '  ' .. header.name .. string.rep(' ', width - #header.name) .. ' : ' .. header.value
-      )
-    end
+  local header_rows = {}
+  local width = 0
+  for _, header in ipairs(headers) do
+    width = math.max(width, #header.name)
   end
-  table.insert(lines, '')
+  for _, header in ipairs(headers) do
+    header_rows[#header_rows + 1] = header.name
+      .. string.rep(' ', width - #header.name)
+      .. ' : '
+      .. header.value
+  end
 
-  table.insert(lines, ACCENT .. ' ' .. sections.auth)
-  table.insert(lines, '  Type: ' .. auth.type)
+  local auth_rows = { 'Type: ' .. auth.type }
   if auth.type == 'bearer' then
-    table.insert(lines, '  Token: ' .. (auth.token or ''))
+    auth_rows[#auth_rows + 1] = 'Token: ' .. (auth.token or '')
   elseif auth.type == 'basic' then
-    table.insert(lines, '  Username: ' .. (auth.username or ''))
-    table.insert(lines, '  Password: ' .. (auth.password or ''))
-  end
-  table.insert(lines, '')
-
-  local content_type = header_value(request.headers or {}, 'content-type')
-  local body_type
-  if content_type and content_type:find('json', 1, true) then
-    body_type = 'json'
-  elseif request.body and request.body ~= '' then
-    body_type = 'text'
-  end
-  table.insert(
-    lines,
-    ACCENT .. ' ' .. sections.body .. (body_type and ('  (' .. body_type .. ')') or '')
-  )
-  if request.body and request.body ~= '' then
-    vim.list_extend(lines, vim.split(request.body, '\n', { plain = true }))
+    auth_rows[#auth_rows + 1] = 'Username: ' .. (auth.username or '')
+    auth_rows[#auth_rows + 1] = 'Password: ' .. (auth.password or '')
   end
 
-  return lines
+  local body = (request.body and request.body ~= '')
+      and vim.split(request.body, '\n', { plain = true })
+    or {}
+
+  return {
+    line = request.method .. '  ' .. base,
+    params = params,
+    headers = header_rows,
+    auth = auth_rows,
+    body = body,
+  }
 end
 
---- Parse stacked-form buffer lines back into a canonical request.
----@param lines string[]
----@return postmanlady.Request
-function M.parse(lines)
-  local method, url = 'GET', ''
-  local got_request_line = false
-  local params, headers = {}, {}
-  local auth = { type = 'none' }
-  local body_lines = {}
-  local section = 'preamble'
-
-  -- Outside the body, blank lines and `#` comments carry no data.
-  local function is_content(trimmed)
-    return trimmed ~= '' and trimmed:sub(1, 1) ~= '#'
+--- The body-type hint shown in the Body section title.
+---@param request postmanlady.Request
+---@return string?
+function M.body_type(request)
+  local content_type = header_value(request.headers or {}, 'content-type')
+  if content_type and content_type:find('json', 1, true) then
+    return 'json'
+  elseif request.body and request.body ~= '' then
+    return 'text'
   end
+  return nil
+end
 
-  for _, raw in ipairs(lines) do
-    local trimmed = vim.trim(raw)
-    local key = section_key(trimmed)
-    if key then
-      section = key
-    elseif section == 'body' then
-      table.insert(body_lines, raw)
-    elseif is_content(trimmed) then
-      if not got_request_line then
-        method, url = parse_request_line(trimmed)
-        got_request_line = true
-      elseif section == 'params' then
-        local k, v = split_first(trimmed, '=')
-        if k == nil then
-          k = trimmed
-        end
-        if k ~= '' then
-          table.insert(params, { key = k, value = v })
-        end
-      elseif section == 'headers' then
-        local k, v = split_first(trimmed, ':')
-        if k and k ~= '' then
-          table.insert(headers, { name = k, value = v })
-        end
-      elseif section == 'auth' then
-        local k, v = split_first(trimmed, ':')
-        if k then
-          k = k:lower()
-          if k == 'type' then
-            auth.type = v:lower()
-          elseif k == 'token' then
-            auth.token = v
-          elseif k == 'username' then
-            auth.username = v
-          elseif k == 'password' then
-            auth.password = v
-          end
+--- Parse rows for a `key`/`value` section on the given separator, skipping
+--- blank and `#`-commented rows.
+---@param rows string[]
+---@param sep string
+---@param on { [1]: string, [2]: string } Field names for the pair, e.g. {'key','value'}.
+---@return table[]
+local function parse_pairs(rows, sep, on)
+  local out = {}
+  for _, row in ipairs(rows) do
+    local trimmed = vim.trim(row)
+    if trimmed ~= '' and trimmed:sub(1, 1) ~= '#' then
+      local key, value = split_first(trimmed, sep)
+      if key == nil then
+        key = trimmed
+      end
+      if key ~= '' then
+        out[#out + 1] = { [on[1]] = key, [on[2]] = value }
+      end
+    end
+  end
+  return out
+end
+
+--- Reassemble a request from per-section editable rows.
+---@param content postmanlady.ui.form.Content
+---@return postmanlady.Request
+function M.from_content(content)
+  local method, url = parse_request_line(vim.trim(content.line or ''))
+
+  local params = parse_pairs(content.params or {}, '=', { 'key', 'value' })
+  local headers = parse_pairs(content.headers or {}, ':', { 'name', 'value' })
+
+  local auth = { type = 'none' }
+  for _, row in ipairs(content.auth or {}) do
+    local trimmed = vim.trim(row)
+    if trimmed ~= '' and trimmed:sub(1, 1) ~= '#' then
+      local key, value = split_first(trimmed, ':')
+      if key then
+        key = key:lower()
+        if key == 'type' then
+          auth.type = value:lower()
+        elseif key == 'token' then
+          auth.token = value
+        elseif key == 'username' then
+          auth.username = value
+        elseif key == 'password' then
+          auth.password = value
         end
       end
     end
   end
 
-  -- Fold any query typed directly into the URL into the params list.
+  local body_lines = vim.deepcopy(content.body or {})
+  while #body_lines > 0 and vim.trim(body_lines[1]) == '' do
+    table.remove(body_lines, 1)
+  end
+  while #body_lines > 0 and vim.trim(body_lines[#body_lines]) == '' do
+    table.remove(body_lines)
+  end
+
+  -- Fold any query typed into the URL into the params, then rebuild the URL.
   local base, query = split_url(url)
   vim.list_extend(params, parse_query(query))
   local qs = build_query(params)
@@ -373,13 +345,6 @@ function M.parse(lines)
   elseif auth.type == 'basic' and ((auth.username or '') ~= '' or (auth.password or '') ~= '') then
     local encoded = vim.base64.encode((auth.username or '') .. ':' .. (auth.password or ''))
     table.insert(headers, { name = 'Authorization', value = 'Basic ' .. encoded })
-  end
-
-  while #body_lines > 0 and vim.trim(body_lines[1]) == '' do
-    table.remove(body_lines, 1)
-  end
-  while #body_lines > 0 and vim.trim(body_lines[#body_lines]) == '' do
-    table.remove(body_lines)
   end
 
   return Request.new({
