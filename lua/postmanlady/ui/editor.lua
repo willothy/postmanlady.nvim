@@ -1,10 +1,12 @@
 --- Request editor pane for postmanlady.nvim.
 ---
---- Owns the editable request buffer. The buffer holds a request in the DSL
---- defined by |postmanlady.request|; the editor loads a request into it and
+--- Owns the editable request buffer, which holds a request as the stacked form
+--- defined by |postmanlady.ui.form| (method/URL line plus Query Params, Headers,
+--- Auth and Body sections). The editor renders a request into the form and
 --- parses the current contents back into a request model on demand.
 
 local Request = require('postmanlady.request')
+local Form = require('postmanlady.ui.form')
 local highlight = require('postmanlady.highlight')
 local config = require('postmanlady.config')
 
@@ -102,7 +104,7 @@ function M.load(state, request)
   state.current_request = request
   local buf = state.bufs.editor
   vim.bo[buf].modifiable = true
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, request:render())
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, Form.render(request))
   refresh(state, request)
 
   -- Live-update the winbar badge and inline lint as the request is edited.
@@ -110,7 +112,7 @@ function M.load(state, request)
     buffer = buf,
     group = vim.api.nvim_create_augroup('PostmanLadyEditor' .. buf, { clear = true }),
     callback = function()
-      refresh(state, Request.parse(vim.api.nvim_buf_get_lines(buf, 0, -1, false)))
+      refresh(state, Form.parse(vim.api.nvim_buf_get_lines(buf, 0, -1, false)))
     end,
   })
 end
@@ -120,7 +122,7 @@ end
 ---@return postmanlady.Request
 function M.current(state)
   local lines = vim.api.nvim_buf_get_lines(state.bufs.editor, 0, -1, false)
-  local request = Request.parse(lines)
+  local request = Form.parse(lines)
   -- Preserve the name of the loaded request if the buffer did not specify one.
   if (not request.name or request.name == '') and state.current_request then
     request.name = state.current_request.name
