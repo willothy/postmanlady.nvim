@@ -50,29 +50,43 @@ plugin can load persisted collections and apply highlights.
 Open the UI with `:PostmanLady` (toggles) or `:PostmanLady open`. The command
 also accepts `close`, `toggle`, and `send`.
 
-### The request buffer
+### The request editor
 
-Requests are edited as plain text — the format Neovim is best at. The editor
-buffer holds one request:
+Requests are edited as a **stacked form** — a method/URL line followed by
+labeled, editable sections:
 
-```http
-### Create user
-POST https://{{host}}/users?active=true
-Content-Type: application/json
-Authorization: Bearer {{token}}
+```
+POST  https://api.example.com/users
 
+▎ Query Params
+  active = true
+
+▎ Headers
+  Content-Type  : application/json
+
+▎ Auth
+  Type: bearer
+  Token: {{token}}
+
+▎ Body  (json)
 {
   "name": "{{name}}"
 }
 ```
 
-- An optional leading `### text` line names the request.
-- The first substantive line is the **request line**: `METHOD URL`. The method
-  is optional and defaults to `GET`.
-- Lines up to the first blank line are `Key: Value` **headers**.
-- Everything after the blank line is the **body**.
-- Lines beginning with `#` are comments.
-- Query parameters live in the URL.
+- The first line is the **request line**: `METHOD URL` (method optional,
+  defaults to `GET`).
+- **Query Params** — `key = value` rows, kept in sync with the URL's query
+  string (percent-encoded automatically).
+- **Headers** — `Key: Value` rows.
+- **Auth** — `Type: none | bearer | basic` plus fields; generates the
+  `Authorization` header. An existing Bearer/Basic auth header is surfaced here.
+- **Body** — everything under the `▎ Body` header, verbatim.
+- Lines beginning with `#` are comments (e.g. the placeholder rows in empty
+  sections).
+
+Edit rows freely — add or remove headers/params, change the body, switch the
+auth type — and send; the form is parsed back into the request.
 
 ### Variables and environments
 

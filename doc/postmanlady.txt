@@ -55,24 +55,36 @@ See |postmanlady-config| for options.
         send      Send the current request (opens the UI first if needed).
 
 ==============================================================================
-5. THE REQUEST BUFFER                           *postmanlady-request-buffer*
+5. THE REQUEST EDITOR                           *postmanlady-request-buffer*
 
-Requests are edited as plain text in the middle pane: >http
-    ### Create user
-    POST https://{{host}}/users?active=true
-    Content-Type: application/json
-    Authorization: Bearer {{token}}
+Requests are edited as a stacked form in the middle pane: >
+    POST  https://api.example.com/users
 
+    ▎ Query Params
+      active = true
+
+    ▎ Headers
+      Content-Type  : application/json
+
+    ▎ Auth
+      Type: bearer
+      Token: {{token}}
+
+    ▎ Body  (json)
     { "name": "{{name}}" }
 <
-Format:
-    - An optional leading `### text` line names the request.
-    - The first substantive line is the request line: `METHOD URL`. The
-      method is optional and defaults to GET.
-    - Lines up to the first blank line are `Key: Value` headers.
-    - Everything after the first blank line is the body.
+Sections:
+    - The first line is the request line: `METHOD URL` (method optional,
+      defaulting to GET).
+    - Query Params: `key = value` rows, kept in sync with the URL's query
+      string (percent-encoded automatically).
+    - Headers: `Key: Value` rows.
+    - Auth: `Type: none | bearer | basic` plus fields; generates the
+      Authorization header. An existing Bearer/Basic header is surfaced here.
+    - Body: everything under the `▎ Body` header, verbatim.
     - Lines beginning with `#` are comments.
-    - Query parameters live in the URL.
+
+Edit rows freely and send; the form is parsed back into the request.
 
 ==============================================================================
 6. VARIABLES AND ENVIRONMENTS                        *postmanlady-variables*
