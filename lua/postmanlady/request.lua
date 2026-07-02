@@ -51,7 +51,7 @@ end
 --- HTTP method (whether or not it is a standard one).
 ---@param token string
 ---@return boolean
-local function looks_like_method(token)
+function Request.is_word_method(token)
   if #token == 0 then
     return false
   end
@@ -64,6 +64,9 @@ local function looks_like_method(token)
   end
   return true
 end
+
+--- Local alias for the request-line parser below.
+local looks_like_method = Request.is_word_method
 
 --- Whether a method is one of the standard HTTP methods postmanlady recognises.
 ---@param method string
