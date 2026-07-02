@@ -314,6 +314,11 @@ function M.parse(lines)
   local body_lines = {}
   local section = 'preamble'
 
+  -- Outside the body, blank lines and `#` comments carry no data.
+  local function is_content(trimmed)
+    return trimmed ~= '' and trimmed:sub(1, 1) ~= '#'
+  end
+
   for _, raw in ipairs(lines) do
     local trimmed = vim.trim(raw)
     local key = section_key(trimmed)
@@ -321,36 +326,36 @@ function M.parse(lines)
       section = key
     elseif section == 'body' then
       table.insert(body_lines, raw)
-    elseif not got_request_line and trimmed ~= '' and trimmed:sub(1, 1) ~= '#' then
-      method, url = parse_request_line(trimmed)
-      got_request_line = true
-    elseif trimmed == '' or trimmed:sub(1, 1) == '#' then
-      -- Blank lines and comments outside the body are ignored.
-    elseif section == 'params' then
-      local k, v = split_first(trimmed, '=')
-      if k == nil then
-        k = trimmed
-      end
-      if k ~= '' then
-        table.insert(params, { key = k, value = v })
-      end
-    elseif section == 'headers' then
-      local k, v = split_first(trimmed, ':')
-      if k and k ~= '' then
-        table.insert(headers, { name = k, value = v })
-      end
-    elseif section == 'auth' then
-      local k, v = split_first(trimmed, ':')
-      if k then
-        k = k:lower()
-        if k == 'type' then
-          auth.type = v:lower()
-        elseif k == 'token' then
-          auth.token = v
-        elseif k == 'username' then
-          auth.username = v
-        elseif k == 'password' then
-          auth.password = v
+    elseif is_content(trimmed) then
+      if not got_request_line then
+        method, url = parse_request_line(trimmed)
+        got_request_line = true
+      elseif section == 'params' then
+        local k, v = split_first(trimmed, '=')
+        if k == nil then
+          k = trimmed
+        end
+        if k ~= '' then
+          table.insert(params, { key = k, value = v })
+        end
+      elseif section == 'headers' then
+        local k, v = split_first(trimmed, ':')
+        if k and k ~= '' then
+          table.insert(headers, { name = k, value = v })
+        end
+      elseif section == 'auth' then
+        local k, v = split_first(trimmed, ':')
+        if k then
+          k = k:lower()
+          if k == 'type' then
+            auth.type = v:lower()
+          elseif k == 'token' then
+            auth.token = v
+          elseif k == 'username' then
+            auth.username = v
+          elseif k == 'password' then
+            auth.password = v
+          end
         end
       end
     end
