@@ -168,6 +168,12 @@ local defaults = {
       --- Jump the cursor to the next / previous form section.
       next_section = ']]',
       prev_section = '[[',
+      --- Add a new row below / above in the current section, pre-filled with
+      --- the section's key/value separator.
+      add_row = 'o',
+      add_row_above = 'O',
+      --- (Insert mode) jump from the key to the value on the current row.
+      field = '<Tab>',
     },
   },
 }

@@ -57,20 +57,17 @@ See |postmanlady-config| for options.
 ==============================================================================
 5. THE REQUEST EDITOR                           *postmanlady-request-buffer*
 
-Requests are edited as a stacked form in the middle pane: >
+Requests are edited as a structured form in the middle pane, with sections
+introduced by `─ Title ─` delimiter lines: >
     POST  https://api.example.com/users
-
-    ▎ Query Params
+    ─ Query Params ────────────────────
       active = true
-
-    ▎ Headers
+    ─ Headers ─────────────────────────
       Content-Type  : application/json
-
-    ▎ Auth
+    ─ Auth ────────────────────────────
       Type: bearer
       Token: {{token}}
-
-    ▎ Body  (json)
+    ─ Body  (json) ────────────────────
     { "name": "{{name}}" }
 <
 Sections:
@@ -81,12 +78,13 @@ Sections:
     - Headers: `Key: Value` rows.
     - Auth: `Type: none | bearer | basic` plus fields; generates the
       Authorization header. An existing Bearer/Basic header is surfaced here.
-    - Body: everything under the `▎ Body` header, verbatim.
-    - Lines beginning with `#` are comments.
+    - Body: everything under the `─ Body ─` delimiter, verbatim.
 
-Edit rows freely and send; the form is parsed back into the request. The `▎`
-section headers are structural chrome: the cursor snaps off them so they can't
-be edited by accident, and `]]` / `[[` jump between sections.
+The `─ … ─` delimiters are non-editable (the cursor snaps off them, and being
+real lines they keep content in the right section). `o`/`O` add a row
+pre-filled with the section's separator and place you at the key; <Tab> jumps
+to the value; leaving insert re-aligns the columns; malformed rows are flagged
+inline; and `]]`/`[[` jump between sections.
 
 ==============================================================================
 6. VARIABLES AND ENVIRONMENTS                        *postmanlady-variables*
@@ -109,6 +107,8 @@ Keymaps are buffer-local per pane and configurable under `keymaps` (see
     all (incl. editor) g?             Toggle the keymap help overlay
     editor             <CR>           Send the request
     editor             <C-s>          Save the request to a collection
+    editor             o / O          Add a row (pre-filled separator)
+    editor (insert)    <Tab>          Jump from the key to the value
     editor             ]] / [[        Jump to next / previous section
     sidebar            <CR>           Open / toggle the item
     sidebar            <Space>        Toggle a collection

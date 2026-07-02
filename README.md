@@ -52,23 +52,19 @@ also accepts `close`, `toggle`, and `send`.
 
 ### The request editor
 
-Requests are edited as a **stacked form** — a method/URL line followed by
-labeled, editable sections:
+Requests are edited as a **structured form** — a method/URL line followed by
+sections introduced by `─ Title ─` delimiter lines:
 
 ```
 POST  https://api.example.com/users
-
-▎ Query Params
+─ Query Params ────────────────────
   active = true
-
-▎ Headers
+─ Headers ─────────────────────────
   Content-Type  : application/json
-
-▎ Auth
+─ Auth ────────────────────────────
   Type: bearer
   Token: {{token}}
-
-▎ Body  (json)
+─ Body  (json) ────────────────────
 {
   "name": "{{name}}"
 }
@@ -81,14 +77,18 @@ POST  https://api.example.com/users
 - **Headers** — `Key: Value` rows.
 - **Auth** — `Type: none | bearer | basic` plus fields; generates the
   `Authorization` header. An existing Bearer/Basic auth header is surfaced here.
-- **Body** — everything under the `▎ Body` header, verbatim.
-- Lines beginning with `#` are comments (e.g. the placeholder rows in empty
-  sections).
+- **Body** — everything under the `─ Body ─` delimiter, verbatim.
 
-Edit rows freely — add or remove headers/params, change the body, switch the
-auth type — and send; the form is parsed back into the request. The `▎` section
-headers are structural chrome: the cursor snaps off them (so they can't be
-edited by accident), and `]]` / `[[` jump between sections.
+Form ergonomics:
+
+- The `─ … ─` delimiter lines are **non-editable** — the cursor snaps off them,
+  and because they're real lines, content can never leak into the wrong section.
+- `o` / `O` **add a row** pre-filled with the section's separator (`Key: ` for
+  headers, `key = ` for params) and drop you at the key; `<Tab>` jumps from the
+  key to the value.
+- Leaving insert mode **re-aligns and normalises** the section columns.
+- Malformed rows (missing separator or key) are **flagged inline**.
+- `]]` / `[[` jump between sections.
 
 ### Variables and environments
 
@@ -109,6 +109,8 @@ Keymaps are buffer-local per pane and fully configurable. Defaults:
 | all (incl. editor)| `g?`               | Toggle the keymap help overlay   |
 | editor            | `<CR>`             | Send the request                 |
 | editor            | `<C-s>`            | Save the request to a collection |
+| editor            | `o` / `O`          | Add a row (pre-filled separator) |
+| editor (insert)   | `<Tab>`            | Jump from the key to the value   |
 | editor            | `]]` / `[[`        | Jump to next / previous section  |
 | sidebar           | `<CR>`             | Open / toggle the item           |
 | sidebar           | `<Space>`          | Toggle a collection              |

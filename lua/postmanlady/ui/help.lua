@@ -53,6 +53,10 @@ local function sections()
       rows = {
         { key = km.editor.send, desc = 'Send the current request' },
         { key = km.editor.save, desc = 'Save the request to a collection' },
+        { key = km.editor.add_row, desc = 'Add a row (pre-filled separator)' },
+        { key = km.editor.field, desc = 'Insert mode: jump from key to value' },
+        { key = km.editor.next_section, desc = 'Jump to the next section' },
+        { key = km.editor.prev_section, desc = 'Jump to the previous section' },
       },
     },
   }

@@ -222,9 +222,17 @@ function M.to_content(request)
     end
   end
 
+  local param_pairs = parse_query(query)
+  local param_width = 0
+  for _, param in ipairs(param_pairs) do
+    param_width = math.max(param_width, #param.key)
+  end
   local params = {}
-  for _, param in ipairs(parse_query(query)) do
-    params[#params + 1] = param.key .. ' = ' .. param.value
+  for _, param in ipairs(param_pairs) do
+    params[#params + 1] = param.key
+      .. string.rep(' ', param_width - #param.key)
+      .. ' = '
+      .. param.value
   end
 
   local header_rows = {}

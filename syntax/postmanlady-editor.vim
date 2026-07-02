@@ -5,8 +5,8 @@ if exists('b:current_syntax')
   finish
 endif
 
-" Section headers are rendered as virtual lines by the editor, so they are not
-" matched here.
+" Section delimiter lines: `─ Title ─────`.
+syntax match pmlSection /^─.*$/
 
 " The HTTP method at the very start of the request line.
 syntax match pmlMethod /^\%(GET\|POST\|PUT\|PATCH\|DELETE\|HEAD\|OPTIONS\)\>/
@@ -21,6 +21,7 @@ syntax match pmlKey /^\s\+[A-Za-z0-9._-]\+\ze\s*[:=]/
 syntax match pmlUrl /\<https\?:\/\/\S\+/ containedin=ALL
 syntax match pmlVariable /{{[^}]*}}/ containedin=ALL
 
+highlight default link pmlSection Title
 highlight default link pmlMethod Function
 highlight default link pmlComment Comment
 highlight default link pmlKey Identifier
